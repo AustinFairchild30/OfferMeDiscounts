@@ -96,6 +96,24 @@ app.get("/google:token.html", (req, res, next) => {
   res.type("text/plain").send(`google-site-verification: ${requested}`);
 });
 
+// Awin's second verification method, for the same reason the Google one is a
+// route rather than a file: the allowlist above means an .html committed at
+// the repo root is never served, so "upload it to your domain root" has no
+// equivalent here.
+//
+// Awin's meta tag went live on the homepage and the property still would not
+// verify, with the tag confirmed present on /, /index.html, over http, and to
+// a non-browser user-agent. This gives their checker an independent path.
+//
+// The body is the token itself. Most verifiers only care that the path
+// resolves, and the token is the usual convention for the content — but if
+// the file Awin offers for download holds something else, put that string
+// here instead, exactly as downloaded.
+const AWIN_VERIFICATION_TOKEN = "c269f280adf90f19ddee54f307f2b232";
+app.get(`/${AWIN_VERIFICATION_TOKEN}.html`, (req, res) => {
+  res.type("html").send(AWIN_VERIFICATION_TOKEN);
+});
+
 // --- Crawlable surface -------------------------------------------------
 // Both generated from the live catalog rather than kept as static files, so
 // a store that arrives in tomorrow's sync is crawlable tomorrow instead of
