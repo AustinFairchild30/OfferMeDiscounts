@@ -97,11 +97,23 @@ function toIsoDate(value) {
 // Prefer Impact's structured fields on the rare ads that populate them, then
 // fall back to reading the offer out of the text like the CJ client does.
 function discountFor(ad) {
+  // The advertiser's own copy outranks the structured field, for the same
+  // reason the title outranks the description inside deriveDiscount: it is
+  // what the visitor actually reads. Philips fills DiscountAmount with 50
+  // while its text lists "Save $30 ... Save $89 ... Save $72", and a $50 OFF
+  // badge above those numbers is the card contradicting itself in one glance.
+  //
+  // The structured fields stay as the fallback, because they are the only
+  // thing many ads have — they are just no longer allowed to overrule text
+  // that says something different.
+  const fromText = deriveDiscount(null, ad.Name || "", stripHtmlTags(ad.Description || ""));
+  if (fromText) return fromText;
+
   const pct = parseFloat(ad.DiscountPercent);
   if (Number.isFinite(pct) && pct > 0) return `${Math.round(pct)}% OFF`;
   const amt = parseFloat(ad.DiscountAmount);
   if (Number.isFinite(amt) && amt > 0) return `$${Math.round(amt)} OFF`;
-  return deriveDiscount(null, ad.Name || "", ad.Description || "");
+  return null;
 }
 
 function mapAdToDeal(ad, campaignsById) {

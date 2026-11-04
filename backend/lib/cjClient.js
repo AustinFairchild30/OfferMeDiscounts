@@ -70,8 +70,18 @@ function deriveDiscount(promotionType, title, description) {
     return `${percentMatch[1]}% OFF`;
   }
 
-  const dollarMatch = text.match(/\$(\d+(?:\.\d{2})?)\s*(?:off|discount)/i);
+  // ".\d{1,2}", not ".\d{2}": Philips writes "$64.9", and requiring two
+  // decimals made the pattern match "$64" and then fail on the ".9" that
+  // followed, so the whole branch fell through.
+  const dollarMatch = text.match(/\$(\d+(?:\.\d{1,2})?)\s*(?:off|discount)/i);
   if (dollarMatch) return `$${dollarMatch[1]} OFF`;
+
+  // "Save $30", where the amount trails the verb instead of leading "off".
+  // Philips lists a saving per model this way and nothing else in the row
+  // says "off", so without this the text yields nothing and the badge falls
+  // back to a structured field that disagrees with it.
+  const savedMatch = text.match(/\b(?:save|saving|get|take)\s*\$\s*(\d+(?:\.\d{1,2})?)/i);
+  if (savedMatch) return `$${savedMatch[1]} OFF`;
 
   return null;
 }
@@ -207,8 +217,18 @@ function cleanStoreName(store) {
   if (named) return named;
 
   const cleaned = raw
+    // A positioning line after a colon — "Coffee Bros.: Specialty Coffee +
+    // Equipment" — is the programme's pitch, not its name, and the whole
+    // string was running as the card headline. Keep the brand, drop the
+    // pitch. Requires something on both sides so a name that merely starts
+    // with a colon is left alone.
+    .replace(/^([^:]{2,}?)\s*:\s+\S.*$/, "$1")
     .replace(/\s*Affiliate\s*(Program)?\s*$/i, "")
-    .replace(/,?\s*\b(Inc|LLC|L\.L\.C|LLP|LP|Corp|Corporation|Ltd|Co)\b\.?\s*$/i, "")
+    // Repeated (+), because these stack. "Shenzhen Cangyu Technology Co.,
+    // Ltd" gave up its "Ltd" and kept the "Co.", since a single pass only
+    // ever strips the last one — which is how two Chinese manufacturers
+    // ended up with "Co." as the most prominent text on their cards.
+    .replace(/(?:,?\s*\b(Inc|LLC|L\.L\.C|LLP|LP|Corp|Corporation|Ltd|Co)\b\.?)+\s*$/i, "")
     // Region tags, case-sensitive so a word ending in "us" survives. Awin
     // writes them several ways — "Fanttik (US)", "Jumy Bee - US", "Alison US
     // CA" — and the first version of this only caught a single
