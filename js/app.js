@@ -251,9 +251,17 @@ const SWIPE_COMMIT_PX = 90;
 
 function tasteCardImgHTML(card) {
   if (card.type === "brand") {
-    return `<img src="https://logos.hunter.io/${card.logoDomain}" alt="" draggable="false"
-      onload="if (this.naturalWidth < 32) dropTasteCard('${card.tag}');"
-      onerror="dropTasteCard('${card.tag}');" />`;
+    // The tag travels as a data attribute rather than interpolated into the
+    // handler as a quoted JS string. Written the obvious way it was
+    // dropTasteCard('Peet's Coffee') — the apostrophe closes the string, and
+    // the browser threw "missing ) after argument list" while parsing the
+    // attribute. Both handlers on the card were then dead, so a brand whose
+    // logo the lookup service doesn't have stayed in the deck as a blank card
+    // instead of removing itself. Any store with an apostrophe hit this.
+    return `<img src="https://logos.hunter.io/${encodeURIComponent(card.logoDomain)}" alt="" draggable="false"
+      data-taste-tag="${escapeHtml(card.tag)}"
+      onload="if (this.naturalWidth < 32) dropTasteCard(this.dataset.tasteTag);"
+      onerror="dropTasteCard(this.dataset.tasteTag);" />`;
   }
   return `<img src="https://images.unsplash.com/${card.image}?w=500&q=80&fit=crop&auto=format" alt="" draggable="false" />`;
 }
