@@ -96,13 +96,17 @@ const CATEGORY_LABELS = {
 // both did exactly that once Awin's catalog arrived — they existed as raw
 // categories nobody had mapped, so the browse bar grew two dead ends.
 const CATEGORY_GROUPS = {
-  // Automotive sits here rather than under Sports & Outdoors, where it was
-  // filed and never used: the only advertiser it covers sells gadgets — a
-  // car vacuum and a cordless screwdriver — and a tire inflator listed
-  // beside golf clubs helps nobody. If a real parts retailer ever joins,
-  // that's the moment to give Automotive a group of its own; today it would
-  // be a two-deal chip, which is the dead end this grouping exists to avoid.
-  "Tech": ["Computer SW", "Consumer Electronics", "Computers", "Electronic Accessories", "Software", "Automotive"],
+  "Tech": ["Computer SW", "Consumer Electronics", "Computers", "Electronic Accessories", "Software"],
+  // Automotive lived under Tech while Fanttik was its only advertiser: a car
+  // vacuum and a cordless screwdriver are gadgets, and two deals of their own
+  // would have been the dead-end chip this grouping exists to avoid. That
+  // note said to split it out when a real parts retailer joined, and three
+  // have — Oedro (floor mats, bumpers, lighting), LaunchX431Online
+  // (diagnostic scanners) and BougeRV (RV power and solar). At 18 offers
+  // across 4 retailers it clears the bar for its own page comfortably, and
+  // leaving it where it was had truck floor mats filed under "Tech" on the
+  // browse bar and on /tech-deals.
+  "Automotive": ["Automotive", "Auto", "Auto Parts", "Car Accessories", "Motors", "Automotive & Industrial"],
   "Home": ["Home Appliances", "Furniture", "Bed & Bath", "Home & Garden", "Bedding", "White Goods", "Appliances"],
   "Beauty & Health": ["Cosmetics", "Nutritional Supplements", "Wellness", "Bath & Body", "Fragrance", "Health & Beauty", "Supplements", "Hair Care"],
   "Sports & Outdoors": ["Sports", "Outdoors", "Golf", "Sports Equipment"],
