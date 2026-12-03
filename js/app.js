@@ -1139,11 +1139,57 @@ function openDealModal(dealId) {
   const alreadyUnlocked = getUnlockedDeals().includes(dealId);
   if (alreadyUnlocked || isRegistered()) {
     showRevealStep(deal, isRegistered() && !alreadyUnlocked);
+  } else if (!deal.hasCode) {
+    // Nothing to unlock, so nothing to charge for. See showOpenDealStep.
+    showOpenDealStep(deal);
   } else {
     showStep("stepPhone");
     document.getElementById("phoneInput").value = "";
     document.getElementById("phoneInput").focus();
   }
+}
+
+// A link-only deal, opened by someone who hasn't verified.
+//
+// 72 of the 427 live offers carry no coupon code — they're a discount the
+// retailer applies at the link itself. Those went to the phone form like any
+// other, which asked for a number, an SMS round-trip and an OTP in exchange
+// for a URL that /api/deals had already handed this page in the clear. The
+// gate's stated reason, on the homepage and in the modal, is that codes get
+// scraped and burnt out; it has never been about links, and for these rows it
+// was protecting nothing at all. One in six offers on the site was a toll
+// booth in front of an open door.
+//
+// So these open straight to the reveal step with the Shop Now button live and
+// no code box. The consent checkbox is hidden because it posts against a
+// stored number nobody has given yet, replaced by an invitation to verify —
+// which is a better trade asked here, of someone who has what they came for,
+// than demanded before they could have it.
+function showOpenDealStep(deal) {
+  document.getElementById("revealSmsPreview").style.display = "none";
+  document.getElementById("revealNote").textContent =
+    "No code needed for this one — the discount is applied at the store.";
+  const consent = document.getElementById("revealConsentRow");
+  if (consent) consent.style.display = "none";
+  const survey = document.getElementById("revealSurveyPrompt");
+  if (survey) survey.style.display = "none";
+  const join = document.getElementById("revealJoinPrompt");
+  if (join) join.style.display = "block";
+  applyRevealCodeAndLink(null, deal.link);
+  showStep("stepReveal");
+  // Deliberately not code_revealed: no code was revealed and nobody verified.
+  // Counting these there would put reveals at the bottom of the funnel that
+  // never passed through the top of it — the same distortion returning_unlock
+  // was split out to fix.
+  track("open_deal_view", deal.id);
+}
+
+// From the ungated reveal: they want the texts after all.
+function startJoinFromOpenDeal() {
+  showStep("stepPhone");
+  const input = document.getElementById("phoneInput");
+  input.value = "";
+  input.focus();
 }
 
 function closeModal() {
@@ -1316,6 +1362,17 @@ async function submitOtp(e) {
   mockUnlock(phone, deal);
 }
 
+// Puts the reveal step back to its gated shape. Paired with showOpenDealStep,
+// which hides the consent row and shows the join prompt — both live in the
+// single modal in index.html and persist between opens, so whichever path
+// runs second inherits whatever the first one left behind.
+function restoreGatedRevealChrome() {
+  const consent = document.getElementById("revealConsentRow");
+  if (consent) consent.style.display = "";
+  const join = document.getElementById("revealJoinPrompt");
+  if (join) join.style.display = "none";
+}
+
 // Shared by every reveal path (registered, returning, mock) so a deal
 // with no coupon code (CJ link-only deals) doesn't show an empty code box.
 function applyRevealCodeAndLink(code, link) {
@@ -1332,6 +1389,7 @@ function applyRevealCodeAndLink(code, link) {
 
 function populateRevealStep(revealData) {
   track("code_revealed", pendingDealId);
+  restoreGatedRevealChrome();
   applyRevealCodeAndLink(revealData.code, revealData.link);
   document.getElementById("revealNote").textContent = revealData.note;
   const preview = document.getElementById("revealSmsPreview");
@@ -1466,6 +1524,11 @@ function skipSurvey() {
 function finishSurvey() {
   // Back to the code, not onward to it — they already have it. The invitation
   // is retired either way, so answering or skipping both end the same place.
+  //
+  // Unconditional, where populateRevealStep below is not: anyone who reaches
+  // the survey has verified, so the reveal belongs in its gated shape even on
+  // the path where there is no revealData left to repaint with.
+  restoreGatedRevealChrome();
   if (pendingRevealData) populateRevealStep(pendingRevealData);
   pendingSurveyPhone = null;
   pendingRevealData = null;
@@ -1517,6 +1580,10 @@ async function fetchDealCode(dealId) {
 async function showRevealStep(deal, isFirstUnlock) {
   document.getElementById("revealSmsPreview").style.display = "none";
   document.getElementById("revealMarketingConsentInput").checked = false;
+  // Undo showOpenDealStep: these nodes outlive a single modal open, so a
+  // link-only deal viewed first would otherwise leave the consent row hidden
+  // and the join prompt showing on every verified reveal after it.
+  restoreGatedRevealChrome();
   document.getElementById("revealNote").textContent = isFirstUnlock
     ? "You're all set. We'll text you when a new deal lands that fits what you're into."
     : "Welcome back — unlocked instantly since you're already verified.";

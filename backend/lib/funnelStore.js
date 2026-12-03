@@ -18,13 +18,20 @@ const STEPS = [
   // counting it as code_revealed made the funnel report more people reaching
   // the payoff than ever entered a number — 19 reveals against zero phone
   // submissions, which is what made the report look broken rather than empty.
-  "returning_unlock"
+  "returning_unlock",
+  // A link-only offer opened without any gate — 72 of the 427 live offers
+  // carry no code, and those no longer ask for a number to hand over a URL
+  // /api/deals already published. Outside the funnel for the same reason
+  // returning_unlock is: nobody verified, so it is not a stage anyone passed
+  // through. Worth counting on its own because it is the denominator for
+  // whether an ungated offer earns more clicks than a gated one did.
+  "open_deal_view"
 ];
 
 // The order above is also the funnel's order, which report() relies on.
 // code_copied and outbound_click come after the funnel ends; returning_unlock
-// sits outside it entirely.
-const NOT_FUNNEL_STEPS = new Set(["code_copied", "outbound_click", "returning_unlock"]);
+// and open_deal_view sit outside it entirely.
+const NOT_FUNNEL_STEPS = new Set(["code_copied", "outbound_click", "returning_unlock", "open_deal_view"]);
 const FUNNEL_ORDER = STEPS.filter(s => !NOT_FUNNEL_STEPS.has(s));
 
 function isValidStep(step) {
@@ -288,6 +295,7 @@ async function report(days = 30) {
     outboundClicks: byStep.outbound_click?.events || 0,
     codeCopies: byStep.code_copied?.events || 0,
     returningUnlocks: byStep.returning_unlock?.events || 0,
+    openDealViews: byStep.open_deal_view?.events || 0,
     campaigns,
     landingPages,
     deals

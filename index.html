@@ -182,10 +182,26 @@
       <a class="primary-btn" id="revealShopLink" href="#" target="_blank" rel="noopener noreferrer sponsored" onclick="trackShopClick()" style="display:none;box-sizing:border-box;text-decoration:none;text-align:center;margin-bottom:12px;">Shop Now</a>
       <p style="font-size:13px;color:var(--ink-soft);" id="revealNote"></p>
       <div class="sms-hint" id="revealSmsPreview" style="display:none;"></div>
-      <label class="consent-check" for="revealMarketingConsentInput">
+      <!-- Hidden on a link-only deal opened without verifying: the toggle posts
+           against a stored phone number, so with nobody registered it is a
+           checkbox that silently does nothing. revealJoinPrompt below is what
+           those visitors get instead. -->
+      <label class="consent-check" id="revealConsentRow" for="revealMarketingConsentInput">
         <input type="checkbox" id="revealMarketingConsentInput" onchange="handleRevealConsentToggle(event)" />
         <span>Text me more personalized deals like this (optional). Msg &amp; data rates may apply. Reply STOP anytime to opt out.</span>
       </label>
+
+      <!-- Shown only on an ungated link-only deal. The offer is already open in
+           a new tab by the time anyone reads this, so signing up is an offer
+           rather than a toll — which is the whole point of not gating it. -->
+      <div id="revealJoinPrompt" style="display:none;">
+        <div class="sms-hint" style="margin-bottom:10px;">
+          Want the ones with codes too? Verify a number once and we'll text you
+          matching deals as they land &mdash; including the coupon codes this
+          one doesn't have.
+        </div>
+        <button class="primary-btn" type="button" onclick="startJoinFromOpenDeal()" style="margin-bottom:12px;">Text me matching deals</button>
+      </div>
       <!-- Shown only on a first unlock. The survey used to sit BETWEEN the
            verification and the code: someone had proved their number, was one
            tap from the thing they came for, and got a form instead. Asking
