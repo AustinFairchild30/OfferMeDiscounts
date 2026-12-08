@@ -146,7 +146,14 @@ function mapPromotionToDeal(promotion, programmesById) {
 
   return {
     awinPromotionId: String(promotion.promotionId),
-    title: redactCodes(rawTitle || rawDescription, code) || store,
+    // Each candidate is redacted before it is judged empty, rather than
+    // picking rawTitle first and redacting afterwards. Awin advertisers
+    // routinely put the bare code in the title — Vooglam's promotions are
+    // titled with theirs — so redaction emptied the title and the fallback
+    // chain had already committed to it, leaving the store name as the
+    // headline. Ten live cards read "Vooglam / 15% OFF" with nothing else on
+    // them while "15% Off for all orders" sat unused in the description.
+    title: redactCodes(rawTitle, code) || redactCodes(rawDescription, code) || store,
     brand: store,
     store,
     category: null, // resolved per-advertiser by the caller

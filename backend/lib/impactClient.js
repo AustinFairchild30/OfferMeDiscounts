@@ -131,8 +131,12 @@ function mapAdToDeal(ad, campaignsById) {
   const rawDescription = stripHtmlTags(ad.Description || "");
   // Name is often just the code, which makes a useless title — prefer the
   // description and only fall back to Name when there's nothing else.
-  let title = rawDescription || String(ad.Name || "").trim();
-  title = redactCodes(title, code);
+  //
+  // Each candidate is redacted before it is judged empty. Choosing first and
+  // redacting afterwards means a description that is nothing but the code
+  // empties the title and never reaches Name, which is how the Awin path
+  // ended up printing bare store names as headlines.
+  let title = redactCodes(rawDescription, code) || redactCodes(String(ad.Name || "").trim(), code);
   // Stripped separately from the title, and for a different reason: the
   // description is what the deal modal prints above the phone gate, so a
   // code left in it is readable without verifying.

@@ -750,10 +750,40 @@ function sourceId(deal) {
   return String(deal.cjLinkId ?? deal.impactAdId ?? deal.link ?? "");
 }
 
+// What the visitor can tell apart, which is not what the advertiser filed.
+// Punctuation, case and spacing differ between creatives for one offer, so
+// they are flattened away before comparing.
+//
+// The title alone, not the title and description. Including the description
+// made the fingerprint too sensitive to be useful: Sephra lists the same
+// "Get 25% Off on REFURBISHED Wind Guard" twice, once described as itself and
+// once with generic "Free Shipping on orders over $250.00 USD" boilerplate,
+// and that difference was enough to keep both. The title is the card's
+// headline — two cards from one store at one discount under one headline are
+// the same card to whoever is looking at them, whatever the description says.
+function offerFingerprint(deal) {
+  return String(deal.title || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+// Keyed on the offer's wording rather than its code. Advertisers hand out
+// several codes for one promotion — Cozeware had seven "5% off sitewide"
+// rows and Vooglam five "15% off for all orders", each with its own code —
+// and because the code was part of the key every one of them survived as its
+// own card. Eighteen cards in the live catalog were a repeat of the card
+// above them.
+//
+// The code cannot simply be dropped from the key either: Sephra runs "25% off
+// on REFURBISHED Wind Guard" and "25% off on REFURBISHED Classic Home
+// Fountain" at the same discount, and store+discount alone would throw one of
+// those away. The wording is what separates two real offers from one offer
+// listed twice, so that is what the key uses.
 function dedupeIdenticalOffers(deals) {
   const best = new Map();
   for (const deal of deals) {
-    const key = `${deal.store}\u0000${deal.discount || ""}\u0000${deal.code || ""}`;
+    const key = `${deal.store}\u0000${deal.discount || ""}\u0000${offerFingerprint(deal)}`;
     const held = best.get(key);
     if (!held) {
       best.set(key, deal);
