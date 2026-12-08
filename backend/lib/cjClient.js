@@ -388,6 +388,40 @@ function isBlockedAdvertiser(store, text = "", domain = "") {
 const CREATIVE_METADATA =
   /\b(?:banners?|text\s?links?|creatives?|images?|logos?|\d{3}\s?x\s?\d{2,3})\b/gi;
 
+// "2021 Coupon-Save $10 on order $100+" — a promotion the advertiser labelled
+// with a year and then never retired. Vooglam has seven of these live, as old
+// as 2021, and because their expiry dates are far-future sentinels nothing
+// else retires them either. On a homepage promising "every link checked
+// daily" a card headed "2021 Coupon" is the most direct contradiction of that
+// claim on the site.
+//
+// Stripping the label rather than dropping the offer: Vooglam still honours
+// "Save $10 on order $100+", it is only the year that is stale. The strip
+// also collapses a duplicate, because each of these has a twin whose title
+// was the bare code and which now falls back to the same description —
+// "2021 Coupon-Save $10 on order $100+" and "Save $10 on order $100+" are one
+// offer listed twice, and after this they fingerprint identically.
+//
+// The promotional noun is required, not optional. Matching a bare leading
+// year would turn "2025 Collection Sale" into "Collection Sale" and throw
+// away a product line's actual name. A year at or after the current one is
+// left alone, since that is a live label rather than a forgotten one, and a
+// year anywhere but the start is untouched — "Windows Server 2025 20% sale"
+// is a product, not a date.
+const STALE_YEAR_LABEL =
+  /^((?:19|20)\d{2})\s*(?:coupons?|deals?|sales?|promos?|offers?|trends?)\s*[-–—:!,|]*\s*/i;
+
+function stripStaleYearLabel(text) {
+  const raw = String(text || "");
+  const match = raw.match(STALE_YEAR_LABEL);
+  if (!match) return raw;
+  if (parseInt(match[1], 10) >= new Date().getFullYear()) return raw;
+  const rest = raw.slice(match[0].length).trim();
+  // Never strip a title down to nothing, or to a fragment too short to read
+  // as an offer — the stale label is better than no headline at all.
+  return rest.length >= 4 ? rest : raw;
+}
+
 function stripCreativeMetadata(text) {
   return String(text || "")
     .replace(CREATIVE_METADATA, "")
@@ -445,8 +479,8 @@ function rejectionReason(deal) {
 function enforceOfferQuality(deals, network) {
   const cleaned = deals.map(deal => ({
     ...deal,
-    title: stripCreativeMetadata(deal.title),
-    description: stripCreativeMetadata(deal.description)
+    title: stripStaleYearLabel(stripCreativeMetadata(deal.title)),
+    description: stripStaleYearLabel(stripCreativeMetadata(deal.description))
   }));
 
   const dropped = new Map();
@@ -873,5 +907,6 @@ module.exports = {
   isBlockedAdvertiser,
   enforceOfferQuality,
   stripCreativeMetadata,
+  stripStaleYearLabel,
   BLOCKED_ADVERTISERS
 };
