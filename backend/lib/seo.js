@@ -174,11 +174,39 @@ function groupsFrom(deals) {
 // two offers is a thin page, and a wall of them is what thin-content handling
 // is built to catch.
 const MIN_DEALS_TO_INDEX_GROUP = 4;
-// And more than one retailer. A group whose every offer comes from a single
-// store is that store's page with a different heading — Food & Drink was
-// exactly this, four offers all from one advertiser — and two URLs carrying
-// the same offers compete with each other rather than adding reach.
-const MIN_STORES_TO_INDEX_GROUP = 2;
+
+// And the group has to be worth a URL next to the store pages inside it.
+//
+// This replaces a plain count of distinct retailers, which asked the right
+// question and measured it badly: it counted stores without weighing them, so
+// a group passed on the strength of retailers contributing almost nothing.
+// Food & Drink cleared a three-store test with 17 of its 22 offers from one
+// advertiser; Travel cleared a two-store test with 3 of its 4 from one. A
+// page that is overwhelmingly one retailer is that retailer's page under a
+// different heading, and the two then compete for the same query instead of
+// covering more ground between them.
+//
+// So the test is: take away the group's largest retailer, and what is left
+// must still clear the bar a group page has to clear on its own.
+//
+// Deliberately a count rather than a share. capPerAdvertiser already holds
+// any one advertiser to 20 offers per network, so a dominant store cannot run
+// away as the catalog grows — the rest of the page grows around a ceiling.
+// A percentage would also sit on a knife edge at these sizes: Food & Drink is
+// at 65% today, and a single Sephra offer expiring either way would flip a
+// 65% threshold and move the page in and out of the sitemap from one sync to
+// the next. Equal to MIN_DEALS_TO_INDEX_GROUP today, but kept separate
+// because they answer different questions and may not move together.
+const MIN_DEALS_OUTSIDE_LARGEST_STORE = 4;
+
+function dealsOutsideLargestStore(groupDeals) {
+  const byStore = new Map();
+  for (const deal of groupDeals) {
+    byStore.set(deal.store, (byStore.get(deal.store) || 0) + 1);
+  }
+  if (!byStore.size) return 0;
+  return groupDeals.length - Math.max(...byStore.values());
+}
 
 // The one list of groups that get a page, used by the route, the sitemap and
 // every internal link, so none of them can disagree about what exists. "More"
@@ -190,7 +218,7 @@ function indexableGroups(deals) {
     .filter(([group, groupDeals]) =>
       group !== "More" &&
       groupDeals.length >= MIN_DEALS_TO_INDEX_GROUP &&
-      new Set(groupDeals.map(d => d.store)).size >= MIN_STORES_TO_INDEX_GROUP)
+      dealsOutsideLargestStore(groupDeals) >= MIN_DEALS_OUTSIDE_LARGEST_STORE)
     .sort((a, b) => a[0].localeCompare(b[0]));
 }
 
@@ -368,7 +396,8 @@ module.exports = {
   indexableGroups,
   findGroupBySlug,
   MIN_DEALS_TO_INDEX_GROUP,
-  MIN_STORES_TO_INDEX_GROUP,
+  MIN_DEALS_OUTSIDE_LARGEST_STORE,
+  dealsOutsideLargestStore,
   robotsTxt,
   sitemapXml
 };
