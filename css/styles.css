@@ -733,6 +733,23 @@ nav.header-nav a:hover { color: #f3f0f8; }
 .primary-btn:hover { background: var(--brand-coral-dark); }
 .primary-btn:disabled { background: #e3ded8; cursor: not-allowed; }
 
+/* The reveal step stacks up to three full-width buttons, and when every one
+   of them was coral they read as three equal choices — "Shop Now", "Text me
+   matching deals" and "Done" competing at the same weight, with the thing
+   the visitor actually came for no more prominent than the dismiss. One
+   primary action per step; everything else recedes. */
+.secondary-btn {
+  width: 100%;
+  background: none;
+  color: var(--ink-soft);
+  border: 1px solid var(--border);
+  padding: 12px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 14.5px;
+}
+.secondary-btn:hover { background: var(--bg); color: var(--ink); }
+
 .disclaimer {
   font-size: 11px;
   color: #9aa0ab;

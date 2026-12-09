@@ -19,10 +19,30 @@ const {
 const { labelForCategory } = require("./categoryTags");
 const { currentMonthYear } = require("./storePage");
 
+// A percentage and a dollar amount cannot be ordered against one another
+// without knowing the price: "50% off" and "$50 off" swap places depending on
+// what the item costs, and nothing here knows that. This took the bare number
+// out of either, so every dollar amount outranked every percentage — which
+// handed all four Featured slots to two luxury watch markdowns ($3646 and
+// $2796 off Gevril watches) and a supplier trading under its legal entity
+// name, while the 90%, 80% and 75% offers sat below them. The most prominent
+// module on the site was showing its least believable offers.
+//
+// Percentages therefore rank above dollar amounts, and each class ranks
+// within itself. The band sits far above any plausible dollar figure so a
+// single outlier cannot invert the ordering.
+const PERCENT_BAND = 1e7;
+
 function discountValue(discount) {
-  const match = String(discount || "").match(/(\d+(?:\.\d+)?)/);
-  return match ? parseFloat(match[1]) : 0;
+  const text = String(discount || "");
+  const match = text.match(/(\d+(?:\.\d+)?)/);
+  if (!match) return 0;
+  const n = parseFloat(match[1]);
+  return text.includes("%") ? PERCENT_BAND + n : n;
 }
+
+// Duplicated from js/app.js rather than shared: that file is a plain browser
+// script with no module system, the same reason slugify is written twice.
 
 // Grouped by store rather than listed flat: on a group page the useful unit
 // is "which brands are here", and 49 ungrouped rows reads as a dump.
