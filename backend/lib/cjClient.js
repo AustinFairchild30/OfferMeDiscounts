@@ -80,8 +80,26 @@ function deriveDiscount(promotionType, title, description) {
   // Philips lists a saving per model this way and nothing else in the row
   // says "off", so without this the text yields nothing and the badge falls
   // back to a structured field that disagrees with it.
-  const savedMatch = text.match(/\b(?:save|saving|get|take)\s*\$\s*(\d+(?:\.\d{1,2})?)/i);
+  // The qualifier list is deliberately closed, and "for" is deliberately not
+  // in it. "Save $30" required the amount to sit immediately after the verb,
+  // so "Save extra $10 on the 12-inch gas pizza oven" yielded nothing — and
+  // Big Horn Outdoors words its whole catalog that way, which left thirteen
+  // real offers stored with a null discount and therefore invisible on the
+  // site, the advertiser all but absent from it.
+  //
+  // Only words that mark what follows as a reduction are allowed through. The
+  // danger in loosening this at all is reading a price as a discount: "get the
+  // 12-inch oven for $299" must never become "$299 OFF", which is why the verb
+  // list narrows to save/saving here rather than keeping get/take.
+  const savedMatch = text.match(
+    /\b(?:save|saving)\s+(?:(?:an?|your|another|extra|additional|up\s+to)\s+)*\$\s*(\d+(?:\.\d{1,2})?)/i
+  );
   if (savedMatch) return `$${savedMatch[1]} OFF`;
+
+  // The original tight form, kept for the verbs excluded above: those only
+  // read as a discount when the amount follows immediately.
+  const terseMatch = text.match(/\b(?:save|saving|get|take)\s*\$\s*(\d+(?:\.\d{1,2})?)/i);
+  if (terseMatch) return `$${terseMatch[1]} OFF`;
 
   return null;
 }
